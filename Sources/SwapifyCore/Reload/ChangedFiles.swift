@@ -17,6 +17,19 @@ struct PatchSource: Sendable, Equatable {
 /// compiles the files it was asked for and the changed files linked to them (FileLinks),
 /// which can be all of them. See docs/architecture.md, "New files".
 extension Session {
+    /// The paths that the build compiled `file` by, which has its symlinks resolved. Xcode
+    /// names a file that a target lists through a symlink by the symlink, and each target
+    /// can have its own. Of a file that the app's own module compiles, only the paths there:
+    /// a patch compiled as a widget's module would replace nothing in the app. `file` itself
+    /// if the build did not compile it.
+    func buildPaths(of file: String) -> [String] {
+        let paths = build.commands.keys.filter { realPath($0) == file }.sorted()
+        let module = build.appPath.flatMap(Evaluator.appModule)
+        let own = paths.filter { build.commands[$0]?.moduleName == module }
+        if !own.isEmpty { return own }
+        return paths.isEmpty || paths.contains(file) ? [file] : paths
+    }
+
     /// For a file the build did not compile: the file whose command it borrows. That
     /// is the first compiled file, by path, in the nearest folder that has one: the
     /// file's own folder, then each parent folder up to `root`.
@@ -109,7 +122,9 @@ extension Session {
         }
         build.platform = platform
         build.changed = []
-        build.borrowed = build.borrowed.filter { build.commands[$0.key] == nil && FileManager.default.fileExists(atPath: $0.key) }
+        build.borrowed = build.borrowed.filter { file, _ in
+            buildPaths(of: file).allSatisfy { build.commands[$0] == nil } && FileManager.default.fileExists(atPath: file)
+        }
         return build.borrowed.keys.sorted()
     }
 }

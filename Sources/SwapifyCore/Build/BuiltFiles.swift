@@ -10,15 +10,17 @@ struct BuiltFiles {
     /// After a build that started at `started`: copies each of `files` that exists,
     /// replacing the last build's copies. A file that was written after the build started
     /// gets no copy: nobody knows which of its texts the build compiled, and a copy of
-    /// the wrong one would pass a layout that the app does not have.
+    /// the wrong one would pass a layout that the app does not have. The copy of a symlink
+    /// is one of its file: a copied symlink would lead to the edit, or nowhere.
     func save(_ files: [String], builtSince started: Date = .distantFuture) throws {
         try? FileManager.default.removeItem(at: workspace.originals)
         for file in files {
-            guard let written = (try? FileManager.default.attributesOfItem(atPath: file))?[.modificationDate] as? Date,
+            let source = realPath(file)
+            guard let written = (try? FileManager.default.attributesOfItem(atPath: source))?[.modificationDate] as? Date,
                   written <= started else { continue }
             let copy = copy(of: file)
             try FileManager.default.createDirectory(at: copy.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try FileManager.default.copyItem(at: URL(fileURLWithPath: file), to: copy)
+            try FileManager.default.copyItem(at: URL(fileURLWithPath: source), to: copy)
         }
     }
 

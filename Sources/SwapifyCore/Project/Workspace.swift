@@ -24,10 +24,10 @@ public struct Workspace: Sendable {
         }
     }
 
-    /// The path of a source file as the build names it: absolute, with symlinks resolved and
-    /// `/private` kept, as the root has it. `file` can be relative to the root, and need
-    /// not exist. Without this, a file given through a symlink, or under `/tmp`, is not the
-    /// file the build compiled, and is taken for a new one.
+    /// The path of a source file: absolute, with symlinks resolved and `/private` kept, as
+    /// the root has it. `file` can be relative to the root, and need not exist. Without
+    /// this, a file given through a symlink, or under `/tmp`, is not the file the build
+    /// compiled, and is taken for a new one. `Session.buildPaths` gives the build's names for it.
     public func sourcePath(_ file: String) -> String {
         let url = URL(fileURLWithPath: file, relativeTo: root)
         if FileManager.default.fileExists(atPath: url.path) { return realPath(url.path) }

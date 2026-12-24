@@ -25,7 +25,7 @@ public struct Reloader: Sendable {
     private func reloadLocked(files: [String], snapshot: Bool, markChanged: Bool) throws -> ReloadReport {
         let start = ContinuousClock.now
         var session = workspace.loadSession()
-        let paths = files.map(workspace.sourcePath)
+        let paths = Set(files.flatMap { session.buildPaths(of: workspace.sourcePath($0)) }).sorted()
         var report = ReloadReport(status: .failed, files: paths)
         if session.runCommand != Session.Platform.simulator.runCommand { report.rebuildCommand = session.runCommand }
         // A run that built for one platform and failed to launch leaves the app of
