@@ -55,13 +55,17 @@ public struct Watcher {
             guard let items = FileManager.default.enumerator(atPath: folder) else { continue }
             while let item = items.nextObject() as? String {
                 let name = (item as NSString).lastPathComponent
-                let attributes = items.fileAttributes ?? [:]
+                var attributes = items.fileAttributes ?? [:]
                 if attributes[.type] as? FileAttributeType == .typeDirectory {
                     if Self.ignores(name) { items.skipDescendants() }
                     continue
                 }
                 guard name.hasSuffix(".swift"), !name.hasPrefix("."), name != "Package.swift" else { continue }
                 let path = folder + "/" + item
+                // An edit through a symlink changes its file, not the symlink.
+                if attributes[.type] as? FileAttributeType == .typeSymbolicLink {
+                    attributes = (try? FileManager.default.attributesOfItem(atPath: realPath(path))) ?? [:]
+                }
                 let stamp = Stamp(modified: attributes[.modificationDate] as? Date ?? .distantPast,
                                   size: (attributes[.size] as? NSNumber)?.intValue ?? 0)
                 if stamps[path] == stamp {

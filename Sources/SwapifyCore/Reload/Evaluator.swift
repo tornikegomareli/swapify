@@ -118,10 +118,10 @@ public struct Evaluator: Sendable {
     static func anchor(_ file: String?, session: Session) throws -> String {
         let commands = session.build.commands
         if let file {
-            guard commands[file] != nil || session.build.borrowed[file] != nil else {
+            guard let path = session.buildPaths(of: file).first(where: { commands[$0] != nil || session.build.borrowed[$0] != nil }) else {
                 throw SwapifyError("\((file as NSString).lastPathComponent) is not a file of the running app's build.")
             }
-            return file
+            return path
         }
         let module = session.build.appPath.flatMap(appModule)
         guard let first = commands.keys.filter({ commands[$0]?.moduleName == module }).min() ?? commands.keys.min() else {
